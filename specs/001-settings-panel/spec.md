@@ -18,6 +18,11 @@
 - Q: Where does the displayed version come from? → A: A version constant in `src/` bumped by Release Please (extra-files) and used by both web and APK; unreleased/dev builds show e.g. `1.0.3-dev`.
 - Q: How should the repository link behave on Android TV/WebView? → A: Normal link on web; on Android and TV show the URL as readable text plus a QR code.
 
+### Session 2026-11-27 (second pass)
+
+- Q: What should the Device section show, and can users override the profile? → A: Profile name, detection method and device manufacturer/model (when available); display only, no override from Settings (the existing URL override remains the way to force a profile).
+- Q: Should Genre, Harmonic Steps and Turbulence persist across sessions? → A: Yes, all three persist like Theme, Auto Pulse and Shockwaves, validated on load with fallback to defaults.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open and close a consolidated Settings panel (Priority: P1)
@@ -93,10 +98,10 @@ A user or tester opens an About/Device area to confirm which version is running,
 - **FR-006**: Settings MUST be grouped under labelled sections, each setting MUST have a visible label, and control types MUST match the data (toggle for on/off, visible value for ranges, direct choice for options).
 - **FR-007**: The panel MUST display the current app version, and the displayed version MUST match the released version. The version MUST come from a single version constant inside `src/` that Release Please bumps on release (configured as an extra file), shared by web and Android builds with no native bridge dependency. Unreleased/development builds MUST display the next version with a `-dev` suffix (e.g. `1.0.3-dev`).
 - **FR-008**: The panel MUST provide the project repository link. On web it MUST be a normal activatable link. In the Android app (including TV) it MUST show the URL as readable text plus a QR code, with no reliance on an external browser or new native intent. The QR code MUST be a pre-generated static asset (no runtime library), preserving the zero-dependency principle.
-- **FR-009**: The panel MUST report whether a specific hardware profile was detected, including profile name and detection method, or that the standard profile is in use.
+- **FR-009**: The panel MUST report whether a specific hardware profile was detected, including profile name, detection method and (when available) device manufacturer/model, or that the standard profile is in use. The Device section is display only: the panel MUST NOT offer a manual profile override, and a profile forced via URL MUST be labelled as forced.
 - **FR-010**: The panel MUST NOT persist on screen indefinitely, preserving OLED burn-in protection. While the panel is open, the HUD inactivity timeout MUST be 30 seconds (restarted by any pointer, keyboard or D-pad input); on expiry the panel closes and the HUD hides. After the panel closes, the normal 4-second timeout applies.
 - **FR-011**: The panel MUST honour dark/light/system themes, reduced-motion preference, and expose accessible names, roles and states for all interactive elements.
-- **FR-012**: Settings that persist today (theme, auto pulse, shockwaves) MUST continue to persist.
+- **FR-012**: Settings that persist today (theme, auto pulse, shockwaves) MUST continue to persist. Genre focus, harmonic steps and turbulence MUST also persist across sessions; stored values MUST be validated on load, falling back to defaults when missing or invalid.
 
 ### Key Entities
 
@@ -120,6 +125,6 @@ A user or tester opens an About/Device area to confirm which version is running,
 
 - The existing hardware profile detection and its detection-method data are reused as-is.
 - The repository is `https://github.com/abunnyuk/generative-sonic-mandala`.
-- Existing persistence behaviour is retained unless clarified otherwise.
+- Existing persistence behaviour is retained, extended to genre focus, harmonic steps and turbulence (FR-012).
 - The panel follows existing theming, overscan-safe margins and OLED true-black constraints from the project constitution.
 - Non-HUD-visible keyboard shortcuts keep their current gating on HUD visibility.
