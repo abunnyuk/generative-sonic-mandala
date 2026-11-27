@@ -13,9 +13,9 @@ All Technical Context unknowns are resolved below.
 - **Alternatives**: a separate key handler in `settings.js` (risk of double handling and divergent TV behaviour).
 
 ## R3. D-pad reachability (SC-004: at most 6 presses)
-- **Decision**: Use a single column of rows in a fixed order. Segmented/choice controls are one focus stop with Left/Right moving between options. The Genre select becomes a visible radio-style list or a native `<select>`. Sliders keep native Left/Right.
-- **Rationale**: About 12 stops would exceed 6 presses from the first control, so the panel is compact. Section headers are not focusable. Order puts the most-used controls first. About/Device content is non-interactive except the repo link on web.
-- **Alternatives**: group the controls into tabs (adds a navigation level, which is worse for D-pad). A planned check in quickstart counts presses. If any control exceeds 6, collapse Genre into a Left/Right segmented stepper.
+- **Decision**: On desktop and TV, arrange the drawer into a compact 2-column section grid (`Visuals` + `Motion` in column 1; `Audio`, `Appearance`, `Actions`, `Device`, `About` in column 2) and move initial focus on open to `#genreSelect` (with `#settingsCloseBtn` 1 `UP` press above it). Segmented/choice controls (`#themeGroup`) act as one roving-tabindex focus stop with Left/Right moving between options, while `HudCtrl._onKeyDown` exempts `[role="radiogroup"]` from spatial `LEFT`/`RIGHT` interception. Sliders stay in column 1 where native `LEFT`/`RIGHT` adjusts values without blocking horizontal navigation from `#genreSelect` (`RIGHT` → `#audioBtn`) into column 2.
+- **Rationale**: A single column of 8+ rows would exceed 6 presses from the first control; the 2-column layout places every control and the web repo link within 5 presses (`#genreSelect` → `DOWN`×4 reaches `#shockwavesToggle`; `RIGHT` → `DOWN`×4 reaches `#repoLink`). Section headers are not focusable. About/Device content is non-interactive except the repo link on web.
+- **Alternatives**: group the controls into tabs (adds a navigation level, which is worse for D-pad). Single-column compact spacing alone (cannot reduce `HudCtrl._move` stops below row count).
 
 ## R4. Control types
 - Boolean (Auto Pulse stays a 0–10 range per existing behaviour, Shockwaves toggle): `role="switch"` button or a styled checkbox.
@@ -42,7 +42,7 @@ All Technical Context unknowns are resolved below.
 - **Decision**: Keys `mandala_genre`, `mandala_complexity`, `mandala_resonance`. A pure `loadSetting(key, validator, default)` wrapper in try/catch. Genre is validated against the known band ids plus `all`. Complexity is an integer in 4–24, turbulence an integer in 10–100. Invalid values fall back to defaults. Existing keys are migrated to the same helper without changing their format.
 
 ## R9. Presentation and layout
-- **Decision**: CSS container: `position: fixed; right: max(var(--overscan), env(safe-area-inset-right)); top; bottom; width: clamp(320px, 28vw, 440px)`. A `@media (max-width: 600px) and (orientation: portrait)` rule makes it a bottom sheet (`max-height: 70dvh`, scrollable). It uses `transform` transitions, disabled under `prefers-reduced-motion`. On TV, larger base font sizes use the existing profile/TV class. The background is opaque panel colour (true black in dark) with no backdrop.
+- **Decision**: CSS container: `position: fixed; right: max(var(--overscan), env(safe-area-inset-right)); top; bottom; width: clamp(380px, 34vw, 520px)`. A `@media (max-width: 600px) and (orientation: portrait)` rule makes it a single-column bottom sheet (`max-height: 70dvh`, scrollable). It uses `transform` transitions, disabled under `prefers-reduced-motion`. On TV, larger base font sizes use the existing profile/TV class. The background is opaque panel colour (true black in dark) with no backdrop.
 - **Alternatives**: a full-screen overlay (hides the visualiser, rejected by the spec).
 
 ## R10. Keyboard shortcuts

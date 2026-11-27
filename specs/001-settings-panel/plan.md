@@ -35,13 +35,13 @@ Replace the always-visible header buttons and Control Deck with a single "Settin
 | I. Zero-dependency vanilla core | PASS | Static QR SVG is a pre-generated asset; `version.js` is a plain script |
 | II. OLED true-black / burn-in | PASS | Panel uses `--panel-bg` (true black in dark theme), transparent-free of dimming backdrop; 30 s hard timeout closes it |
 | III. Delta-time, zero-GC loop | PASS | Panel work is event-driven; no changes in the render tick; panel open/close uses `transform`/`opacity` transitions only |
-| IV. Multi-modal input / HUD | PASS (amended behaviour) | Auto-hide stays 4 s when closed; panel open extends to 30 s per spec. Panel focus trap + `inert` on rest of HUD |
+| IV. Multi-modal input / HUD | PASS | Auto-hide stays 4 s when closed; panel open extends to 30 s per Principle IV (v1.1.0) and FR-010. Panel focus trap + `inert` on rest of HUD |
 | V. Commit hygiene | PASS | Branch is `feat/…`; commits use `feat(hud): …`, `ci(…)`, `docs(…)` |
 | Accessibility & theming | PASS | `role="dialog"`, labelled sections, reduced-motion respected |
 | Audio resilience | PASS | Mic failure state rendered within panel |
 | Dual-target verification | REQUIRED | Web + debug APK (Android WebView renders QR; no wrapper code change expected, but APK check is still required for the QR/bridge display) |
 
-**Post-design re-check**: PASS. The only deviation is FR-010's longer timeout while the panel is open. This is spec-approved and bounded, so no Complexity Tracking entry is needed.
+**Post-design re-check**: PASS. All principles including amended Principle IV (v1.1.0) are satisfied with no Complexity Tracking deviations.
 
 ## Project Structure
 

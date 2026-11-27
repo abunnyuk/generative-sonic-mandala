@@ -18,7 +18,7 @@
 | Harmonic Steps | `mandala_complexity` | integer 4–24 | 12 |
 | Turbulence | `mandala_resonance` | integer 10–100 | 45 |
 | Auto Pulse | `mandala_auto_pulse` (existing) | integer 0–10 | 0 |
-| Shockwaves | `mandala_shockwaves` (existing) | `"true"`/`"false"` | existing behaviour |
+| Shockwaves | `mandala_shockwaves` (existing) | `"true"`/`"false"` | `false` |
 | Theme | `mandala_theme` (existing) | `system`/`dark`/`light` | `dark` |
 
 ## Settings Section

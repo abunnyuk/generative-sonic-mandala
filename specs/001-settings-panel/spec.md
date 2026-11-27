@@ -16,7 +16,7 @@
 - Q: While the panel is open, should the 4-second HUD auto-hide be paused, extended, or unchanged? → A: Extended: 30 seconds of inactivity while the panel is open, restarting on any input; closing the panel returns to the normal 4 seconds.
 - Q: How should the panel be presented? → A: Right-side drawer on desktop and TV, becoming a bottom sheet on narrow portrait phones; the visualiser stays visible behind it.
 - Q: Where does the displayed version come from? → A: A version constant in `src/` bumped by Release Please (extra-files) and used by both web and APK; unreleased/dev builds show e.g. `1.0.3-dev`.
-- Q: How should the repository link behave on Android TV/WebView? → A: Normal link on web; on Android and TV show the URL as readable text plus a QR code.
+- Q: How should the repository link behave on Android TV/WebView? → A: Normal link on web; in the Android app (including Android TV) show the URL as readable text plus a QR code.
 
 ### Session 2026-11-27 (second pass)
 
@@ -96,8 +96,8 @@ A user or tester opens an About/Device area to confirm which version is running,
 - **FR-004**: Escape/Back MUST close the open panel before any HUD-hiding behaviour applies.
 - **FR-005**: All existing settings and controls, including Play/Pause and Microphone, MUST move into the panel with unchanged behaviour and unchanged keyboard shortcuts. The HUD header MUST show only the Settings entry point; no other control remains outside the panel. TV media keys (play/pause) MUST continue to work whether the panel is open or closed.
 - **FR-006**: Settings MUST be grouped under labelled sections, each setting MUST have a visible label, and control types MUST match the data (toggle for on/off, visible value for ranges, direct choice for options).
-- **FR-007**: The panel MUST display the current app version, and the displayed version MUST match the released version. The version MUST come from a single version constant inside `src/` that Release Please bumps on release (configured as an extra file), shared by web and Android builds with no native bridge dependency. Unreleased/development builds MUST display the next version with a `-dev` suffix (e.g. `1.0.3-dev`).
-- **FR-008**: The panel MUST provide the project repository link. On web it MUST be a normal activatable link. In the Android app (including TV) it MUST show the URL as readable text plus a QR code, with no reliance on an external browser or new native intent. The QR code MUST be a pre-generated static asset (no runtime library), preserving the zero-dependency principle.
+- **FR-007**: The panel MUST display the current app version with a `v` prefix (`v{APP_VERSION}`), coming from a single version constant inside `src/` that Release Please bumps on release (configured as an extra file), shared by web and Android builds with no native bridge dependency. Release builds MUST display the released version (e.g. `v1.0.3`); unreleased/development builds MUST append `-dev` to that version constant (e.g. `v1.0.3-dev`).
+- **FR-008**: The panel MUST provide the project repository link. On web it MUST be a normal activatable link. In the Android app (including Android TV) it MUST show the URL as readable text plus a QR code, with no reliance on an external browser or new native intent. The QR code MUST be a pre-generated static asset (no runtime library), preserving the zero-dependency principle.
 - **FR-009**: The panel MUST report whether a specific hardware profile was detected, including profile name, detection method and (when available) device manufacturer/model, or that the standard profile is in use. The Device section is display only: the panel MUST NOT offer a manual profile override, and a profile forced via URL MUST be labelled as forced.
 - **FR-010**: The panel MUST NOT persist on screen indefinitely, preserving OLED burn-in protection. While the panel is open, the HUD inactivity timeout MUST be 30 seconds (restarted by any pointer, keyboard or D-pad input); on expiry the panel closes and the HUD hides. After the panel closes, the normal 4-second timeout applies.
 - **FR-011**: The panel MUST honour dark/light/system themes, reduced-motion preference, and expose accessible names, roles and states for all interactive elements.
@@ -117,7 +117,7 @@ A user or tester opens an About/Device area to confirm which version is running,
 - **SC-002**: A user can open the panel in a single interaction from any supported input method.
 - **SC-003**: 100% of previously available controls are reachable within the panel.
 - **SC-004**: With a remote D-pad, any setting is reachable within 6 directional presses after opening the panel.
-- **SC-005**: The version shown always equals the latest released version.
+- **SC-005**: Release builds display the exact latest released version (`v{APP_VERSION}`), and unreleased/development builds display `v{APP_VERSION}-dev`.
 - **SC-006**: The Device section correctly distinguishes detected vs. not detected in 100% of tested profile scenarios (native, user-agent, forced override, default).
 - **SC-007**: Visualiser frame rate is not reduced by opening or closing the panel on the reference TV.
 
