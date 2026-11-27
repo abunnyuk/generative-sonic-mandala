@@ -8,6 +8,16 @@
 
 **Input**: User description: "Move all settings and controls to a dedicated settings section. As well as settings and controls, it should show the version number, contain a repository link, and show if any hardware profiles have been detected. It must be easy to open and close, be closed by default, and use commonly accepted UX standards for structuring and presenting a settings menu."
 
+## Clarifications
+
+### Session 2026-11-27
+
+- Q: Should every control move into Settings, or should Play/Pause stay in the HUD header? → A: Everything moves into Settings; the HUD header shows only the Settings button (Play/Pause remains reachable via the panel, media keys and existing shortcut).
+- Q: While the panel is open, should the 4-second HUD auto-hide be paused, extended, or unchanged? → A: Extended: 30 seconds of inactivity while the panel is open, restarting on any input; closing the panel returns to the normal 4 seconds.
+- Q: How should the panel be presented? → A: Right-side drawer on desktop and TV, becoming a bottom sheet on narrow portrait phones; the visualiser stays visible behind it.
+- Q: Where does the displayed version come from? → A: A version constant in `src/` bumped by Release Please (extra-files) and used by both web and APK; unreleased/dev builds show e.g. `1.0.3-dev`.
+- Q: How should the repository link behave on Android TV/WebView? → A: Normal link on web; on Android and TV show the URL as readable text plus a QR code.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open and close a consolidated Settings panel (Priority: P1)
@@ -55,7 +65,7 @@ A user or tester opens an About/Device area to confirm which version is running,
 **Acceptance Scenarios**:
 
 1. **Given** the panel is open, **When** the user views the About section, **Then** the current app version is displayed.
-2. **Given** the About section, **When** the user activates the repository link, **Then** they reach the project repository or, where links cannot be opened, can read the address. *(See clarification Q4.)*
+2. **Given** the About section, **When** the user activates the repository link, **Then** they reach the project repository on web or, in the Android app, can read the address and scan the QR code.
 3. **Given** a specific hardware profile was detected, **When** viewing the Device section, **Then** the profile name and detection method are shown.
 4. **Given** no specific profile was detected, **When** viewing the Device section, **Then** it states that no specific hardware profile was detected and the standard profile is in use.
 
@@ -64,7 +74,7 @@ A user or tester opens an About/Device area to confirm which version is running,
 ### Edge Cases
 
 - Microphone permission is denied or unavailable while the panel is open: the Audio section shows the failure state without leaving the panel.
-- The HUD inactivity timer expires while the panel is open. *(See clarification Q2.)*
+- The HUD inactivity timer expires while the panel is open: after 30 seconds without input the panel closes and the HUD hides (see FR-010).
 - Narrow portrait phone screens: the panel remains fully usable and scrollable.
 - Large TV displays: panel content stays within the overscan-safe area and is readable from a distance.
 - The app is opened from a local file or with a forced profile override: version and device information still display sensibly, labelling forced profiles as such.
@@ -76,14 +86,15 @@ A user or tester opens an About/Device area to confirm which version is running,
 
 - **FR-001**: The panel MUST be closed on every launch.
 - **FR-002**: Users MUST be able to open and close the panel via mouse/touch, physical keyboard and TV remote D-pad with equal capability.
+- **FR-002a**: The panel MUST be presented as a right-side drawer on desktop and TV, and as a bottom sheet on narrow portrait phones. The visualiser MUST remain visible behind the panel, with no full-screen dimming or opaque backdrop, so setting changes are seen live.
 - **FR-003**: Opening the panel MUST move focus into it; closing MUST return focus to the entry point; controls outside the open panel MUST NOT be operable while it is open.
 - **FR-004**: Escape/Back MUST close the open panel before any HUD-hiding behaviour applies.
-- **FR-005**: All existing settings and controls MUST be available in the panel with unchanged behaviour and unchanged keyboard shortcuts. [NEEDS CLARIFICATION: Do all controls move, or do Play/Pause (and possibly Mic) remain as quick actions outside the panel?]
+- **FR-005**: All existing settings and controls, including Play/Pause and Microphone, MUST move into the panel with unchanged behaviour and unchanged keyboard shortcuts. The HUD header MUST show only the Settings entry point; no other control remains outside the panel. TV media keys (play/pause) MUST continue to work whether the panel is open or closed.
 - **FR-006**: Settings MUST be grouped under labelled sections, each setting MUST have a visible label, and control types MUST match the data (toggle for on/off, visible value for ranges, direct choice for options).
-- **FR-007**: The panel MUST display the current app version, and the displayed version MUST match the released version. [NEEDS CLARIFICATION: Version source of truth for web and Android builds, and display for unreleased builds.]
-- **FR-008**: The panel MUST provide the project repository link. [NEEDS CLARIFICATION: Behaviour on Android TV where external links may not open.]
+- **FR-007**: The panel MUST display the current app version, and the displayed version MUST match the released version. The version MUST come from a single version constant inside `src/` that Release Please bumps on release (configured as an extra file), shared by web and Android builds with no native bridge dependency. Unreleased/development builds MUST display the next version with a `-dev` suffix (e.g. `1.0.3-dev`).
+- **FR-008**: The panel MUST provide the project repository link. On web it MUST be a normal activatable link. In the Android app (including TV) it MUST show the URL as readable text plus a QR code, with no reliance on an external browser or new native intent. The QR code MUST be a pre-generated static asset (no runtime library), preserving the zero-dependency principle.
 - **FR-009**: The panel MUST report whether a specific hardware profile was detected, including profile name and detection method, or that the standard profile is in use.
-- **FR-010**: The panel MUST NOT persist on screen indefinitely, preserving OLED burn-in protection. [NEEDS CLARIFICATION: Whether the HUD auto-hide is suspended, extended, or unchanged while the panel is open.]
+- **FR-010**: The panel MUST NOT persist on screen indefinitely, preserving OLED burn-in protection. While the panel is open, the HUD inactivity timeout MUST be 30 seconds (restarted by any pointer, keyboard or D-pad input); on expiry the panel closes and the HUD hides. After the panel closes, the normal 4-second timeout applies.
 - **FR-011**: The panel MUST honour dark/light/system themes, reduced-motion preference, and expose accessible names, roles and states for all interactive elements.
 - **FR-012**: Settings that persist today (theme, auto pulse, shockwaves) MUST continue to persist.
 
