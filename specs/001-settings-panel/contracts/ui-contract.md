@@ -11,7 +11,7 @@
 | Event | Result |
 |---|---|
 | Activate Settings button (click/tap/Enter/Space/D-pad centre) | Panel opens, focus moves to the first setting control (`#genreSelect`), HUD timeout becomes 30 s |
-| Close button / outside tap / Escape / Back | Panel closes, focus returns to `#settingsBtn`, HUD stays visible, timeout 4 s. That same Back press does not hide the HUD |
+| Close button / outside tap / Escape / Back | Panel closes, focus returns to `#settingsBtn`, HUD stays visible, timeout 4 s. Outside canvas taps dismiss the panel without emitting a canvas impulse, and that same Back press does not hide the HUD |
 | Any pointer/key/D-pad input while open | Restarts the 30 s timer |
 | 30 s idle while open | Panel closes and the HUD hides |
 | Media keys / M, S, T shortcuts | Work as before while open or closed (when the HUD is visible, except media keys which always work) |

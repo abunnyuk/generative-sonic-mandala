@@ -3,7 +3,7 @@
 All Technical Context unknowns are resolved below.
 
 ## R1. Panel semantics and focus management
-- **Decision**: A non-modal `<aside role="dialog" aria-modal="false" aria-labelledby>` drawer. While open, the rest of the HUD (header, canvas hotkeys) is `inert`. Focus moves to the panel heading or first control, and returns to the Settings button on close.
+- **Decision**: A non-modal `<aside role="dialog" aria-modal="false" aria-labelledby>` drawer. While open, `#hudHeader` is `inert` and outside canvas pointer taps dismiss the panel without triggering impulses, while `M`, `S`, `T`, and media keys remain active per `FR-005` and `ui-contract.md`. Focus moves to the first setting control (`#genreSelect`), and returns to `#settingsBtn` on close.
 - **Rationale**: The visualiser must stay visible and live (FR-002a), so a true modal with a backdrop is wrong. `inert` on the other regions still satisfies FR-003.
 - **Alternatives**: native `<dialog>.showModal()` (forces a backdrop and top layer, which conflicts with no-dimming). `popover` (light-dismiss does not match the Back/timeout rules).
 
