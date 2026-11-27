@@ -69,6 +69,11 @@ jobs:
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
+      - name: Set release build channel
+        run: |
+          sed -i 's/window\.BUILD_CHANNEL = "dev"/window.BUILD_CHANNEL = "release"/' src/js/version.js
+          grep -q 'BUILD_CHANNEL = "release"' src/js/version.js
+
       - name: Build release APK
         working-directory: android
         env:

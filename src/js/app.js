@@ -5,13 +5,9 @@
 // ============================================================
 const THEME_STORAGE_KEY = "mandala_theme";
 const THEMES = ["system", "light", "dark"];
-let currentThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
-
-const THEME_ICONS = {
-  system: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
-  light: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
-  dark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-};
+let currentThemeMode = typeof SettingsCtrl !== "undefined" && SettingsCtrl.loadSetting
+  ? SettingsCtrl.loadSetting(THEME_STORAGE_KEY, v => (THEMES.includes(v) ? v : "dark"), "dark")
+  : "dark";
 
 function getSystemTheme() {
   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -19,33 +15,28 @@ function getSystemTheme() {
 }
 
 function applyTheme(mode) {
-  currentThemeMode = mode;
-  localStorage.setItem(THEME_STORAGE_KEY, mode);
+  const validMode = THEMES.includes(mode) ? mode : "dark";
+  currentThemeMode = validMode;
+  if (typeof SettingsCtrl !== "undefined" && SettingsCtrl.saveSetting) {
+    SettingsCtrl.saveSetting(THEME_STORAGE_KEY, validMode);
+  } else {
+    try { localStorage.setItem(THEME_STORAGE_KEY, validMode); } catch (_) { /* ignore */ }
+  }
 
-  const effective = mode === "system" ? getSystemTheme() : mode;
+  const effective = validMode === "system" ? getSystemTheme() : validMode;
   document.documentElement.setAttribute("data-theme", effective);
-  document.documentElement.setAttribute("data-theme-setting", mode);
+  document.documentElement.setAttribute("data-theme-setting", validMode);
   if (document.body) {
     document.body.classList.toggle("dark-mode", effective === "dark");
     document.body.classList.toggle("light-mode", effective === "light");
   }
 
-  const themeBtn = document.getElementById("themeBtn");
-  const iconEl = document.getElementById("themeIcon");
-  const labelEl = document.getElementById("themeLabel");
-
-  if (iconEl) iconEl.innerHTML = THEME_ICONS[mode] || THEME_ICONS.system;
-  if (labelEl) labelEl.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-  if (themeBtn) {
-    const nextMode = THEMES[(THEMES.indexOf(mode) + 1) % THEMES.length];
-    const nextTitle = nextMode.charAt(0).toUpperCase() + nextMode.slice(1);
-    const curTitle = mode.charAt(0).toUpperCase() + mode.slice(1);
-    themeBtn.setAttribute("title", `Theme: ${curTitle} (click to switch to ${nextTitle})`);
-    themeBtn.setAttribute("aria-label", `Theme: ${mode}. Click to cycle to ${nextTitle}.`);
-  }
-
   // A3/A4 FIX: notify renderer to invalidate its theme-dependent caches
   MandalaRenderer.onThemeChanged();
+
+  if (typeof SettingsCtrl !== "undefined" && SettingsCtrl.syncThemeUI) {
+    SettingsCtrl.syncThemeUI(validMode);
+  }
 }
 
 function cycleTheme() {
@@ -114,7 +105,9 @@ const HardwareProfile = (() => {
       const params = new URLSearchParams(window.location.search);
       const forcedProfile = params.get("profile");
       if (forcedProfile && HARDWARE_PROFILES[forcedProfile]) {
-        const p = Object.assign({}, HARDWARE_PROFILES[forcedProfile]);
+        const p = Object.assign({}, HARDWARE_PROFILES[forcedProfile], {
+          source: "url-override",
+        });
         const forcedDpr = parseFloat(params.get("dpr"));
         if (!isNaN(forcedDpr) && forcedDpr > 0) p.maxDpr = forcedDpr;
         return p;
@@ -190,6 +183,10 @@ const state = {
 const AUTO_PULSE_STORAGE_KEY = "mandala_auto_pulse";
 const SHOCKWAVES_STORAGE_KEY = "mandala_shockwaves";
 (function restoreSettings() {
+  if (typeof SettingsCtrl !== "undefined" && SettingsCtrl.restorePersistedState) {
+    SettingsCtrl.restorePersistedState(state);
+    return;
+  }
   try {
     const v = parseInt(localStorage.getItem(AUTO_PULSE_STORAGE_KEY), 10);
     if (v >= 0 && v <= 10) state.autoPulse = v;
@@ -348,10 +345,29 @@ const AudioEngine = (() => {
     }
   }
 
+  function _updateAudioUI(btnText, statusText, mode) {
+    const btn = document.getElementById("audioBtn");
+    if (btn) {
+      btn.textContent = btnText;
+      if (mode === "active") {
+        btn.style.color = "#00f5d4";
+        btn.style.borderColor = "#00f5d4";
+      } else {
+        btn.style.color = "";
+        btn.style.borderColor = "";
+      }
+    }
+    const status = document.getElementById("audioStatus");
+    if (status) {
+      status.textContent = statusText;
+      status.classList.toggle("is-active", mode === "active");
+      status.classList.toggle("is-error", mode === "error");
+    }
+  }
+
   async function _enable() {
     if (_enabling) return;   // B2: guard
     _enabling = true;
-    const btn = document.getElementById("audioBtn");
     try {
       const audioConstraints = HardwareProfile.current.audioConstraints || {
         echoCancellation: false,
@@ -375,11 +391,7 @@ const AudioEngine = (() => {
       _data = new Uint8Array(_analyser.frequencyBinCount);
       _active = true;
 
-      if (btn) {
-        btn.textContent = "Mic Active";
-        btn.style.color = "#00f5d4";
-        btn.style.borderColor = "#00f5d4";
-      }
+      _updateAudioUI("Mic Active", "Mic Active", "active");
     } catch (err) {
       console.error("Microphone error:", err);
       // B5: distinguish permission denied vs hardware not found vs other
@@ -387,11 +399,7 @@ const AudioEngine = (() => {
         err.name === "NotAllowedError" ? "Permission Denied" :
           err.name === "NotFoundError" ? "No Mic Found" :
             err.name === "NotReadableError" ? "Mic In Use" : "Mic Error";
-      if (btn) {
-        btn.textContent = msg;
-        btn.style.color = "";
-        btn.style.borderColor = "";
-      }
+      _updateAudioUI(msg, msg, "error");
     } finally {
       _enabling = false;
     }
@@ -411,12 +419,7 @@ const AudioEngine = (() => {
     _analyser = null;
     _data = null;
 
-    const btn = document.getElementById("audioBtn");
-    if (btn) {
-      btn.textContent = "Enable Mic";
-      btn.style.color = "";
-      btn.style.borderColor = "";
-    }
+    _updateAudioUI("Enable Mic", "Microphone off", "");
   }
 
   async function toggle() {
@@ -1058,6 +1061,7 @@ const InteractionCtrl = (() => {
     });
 
     canvas.addEventListener("pointerdown", e => {
+      if (typeof SettingsCtrl !== "undefined" && SettingsCtrl.isOpen()) return;
       // Capture ensures pointermove/up fire even if pointer leaves canvas
       try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* Safari may throw */ }
       _isDown = true;
@@ -1069,6 +1073,7 @@ const InteractionCtrl = (() => {
     });
 
     canvas.addEventListener("pointerup", e => {
+      if (!_isDown) return;
       _isDown = false;
       if (!_pDownMoved) {
         const { x, y } = _coords(e, canvas);
@@ -1098,28 +1103,6 @@ const InteractionCtrl = (() => {
       if (tag) tag.style.opacity = "0";
     });
 
-    // ── Collapsible deck ──
-    const deck = document.getElementById("controlDeck");
-    const deckHeader = document.getElementById("deckHeader");
-    if (deck && deckHeader) {
-      const toggleBtn = deckHeader.querySelector(".control-deck-toggle");
-      const toggleText = document.getElementById("toggleText");
-      deckHeader.addEventListener("click", () => {
-        const collapsed = deck.classList.toggle("is-collapsed");
-        if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(!collapsed));
-        if (toggleText) toggleText.textContent = collapsed ? "Show" : "Hide";
-        _rectDirty = true;
-      });
-      deck.addEventListener("transitionend", () => {
-        _rectDirty = true;
-      });
-    }
-
-    // ── Header buttons ──
-    document.getElementById("audioBtn")?.addEventListener("click", () => AudioEngine.toggle());
-    document.getElementById("exportBtn")?.addEventListener("click", _exportWallpaper);
-    document.getElementById("themeBtn")?.addEventListener("click", cycleTheme);
-
     // ── Keyboard shortcuts ──
     // Guard: do not intercept when user is typing inside a form control
     window.addEventListener("keydown", e => {
@@ -1129,52 +1112,6 @@ const InteractionCtrl = (() => {
       if (e.key === "m" || e.key === "M") AudioEngine.toggle();
       if (e.key === "s" || e.key === "S") _exportWallpaper();
       if (e.key === "t" || e.key === "T") cycleTheme();
-    });
-
-    // ── C8: Sliders — update state + ARIA live attributes ──
-    document.querySelectorAll(".lumi-slider").forEach(slider => {
-      slider.addEventListener("input", e => {
-        const key = e.target.dataset.key;
-        state[key] = parseFloat(e.target.value);
-
-        const pct = ((e.target.value - e.target.min) / (e.target.max - e.target.min)) * 100;
-        e.target.style.setProperty("--progress", pct + "%");
-        e.target.setAttribute("aria-valuenow", e.target.value);
-
-        if (key === "complexity") {
-          e.target.setAttribute("aria-valuetext", `${e.target.value} harmonic steps`);
-        } else if (key === "resonance") {
-          e.target.setAttribute("aria-valuetext", `${e.target.value}% turbulence`);
-        } else if (key === "autoPulse") {
-          const v = parseInt(e.target.value, 10);
-          e.target.setAttribute("aria-valuetext", v === 0 ? "Off" : `Level ${v}`);
-          try { localStorage.setItem(AUTO_PULSE_STORAGE_KEY, String(v)); } catch (_) { /* ignore */ }
-        }
-
-        const badge = document.getElementById(`${e.target.id}-val`);
-        if (badge) badge.textContent = key === "autoPulse" && e.target.value === "0" ? "Off" : e.target.value;
-      });
-    });
-
-    // Reflect the persisted Auto Pulse level in the UI
-    const autoSlider = document.getElementById("autoSlider");
-    if (autoSlider) {
-      autoSlider.value = state.autoPulse;
-      autoSlider.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-
-    // Reflect the persisted Shockwaves checkbox in the UI
-    const shockwavesCheckbox = document.getElementById("shockwavesCheckbox");
-    if (shockwavesCheckbox) {
-      shockwavesCheckbox.checked = !!state.shockwaves;
-      shockwavesCheckbox.addEventListener("change", e => {
-        state.shockwaves = e.target.checked;
-        try { localStorage.setItem(SHOCKWAVES_STORAGE_KEY, String(state.shockwaves)); } catch (_) { /* ignore */ }
-      });
-    }
-
-    document.getElementById("genreSelect")?.addEventListener("change", e => {
-      state.genre = e.target.value;
     });
   }
 
@@ -1191,8 +1128,9 @@ const InteractionCtrl = (() => {
 // HUD CONTROLLER — Android TV / Google TV remote, auto-hide, focus safety
 // ============================================================
 const HudCtrl = (() => {
-  const HIDE_AFTER_MS = 4000;   // inactivity timeout
-  const INITIAL_MS = 4000;   // launch discovery window
+  const HIDE_AFTER_MS = 4000;        // inactivity timeout when closed
+  const PANEL_HIDE_AFTER_MS = 30000; // extended inactivity timeout while panel is open
+  const INITIAL_MS = 4000;           // launch discovery window
 
   // Android KeyEvent codes (delivered as keyCode when `key` is "Unidentified").
   const KEYCODE = {
@@ -1214,8 +1152,11 @@ const HudCtrl = (() => {
   const FOCUSABLE = "button, select, input, [href], [tabindex]";
 
   let _visible = true;
+  let _panelOpen = false;
   let _timer = null;
   let _els = [];   // .hud containers
+  let _header = null;
+  let _panel = null;
   let _primary = null;
 
   function classify(e) {
@@ -1224,35 +1165,57 @@ const HudCtrl = (() => {
   }
 
   function _focusables() {
-    return _els
-      .flatMap(el => Array.from(el.querySelectorAll(FOCUSABLE)))
-      .filter(el =>
-        !el.disabled &&
-        !el.closest(".control-deck.is-collapsed .control-deck-body") &&
-        el.getClientRects().length > 0);
+    const root = _panelOpen ? _panel : _header;
+    if (!root || root.inert) return [];
+    return Array.from(root.querySelectorAll(FOCUSABLE)).filter(el =>
+      !el.disabled &&
+      el.getAttribute("tabindex") !== "-1" &&
+      el.getClientRects().length > 0
+    );
   }
 
-  function _setFocusable(on) {
-    _els.forEach(el => {
-      el.inert = !on;
-      el.setAttribute("aria-hidden", String(!on));
-      el.querySelectorAll(FOCUSABLE).forEach(c => {
-        if (on) c.removeAttribute("tabindex");   // restore natural order
-        else c.tabIndex = -1;
-      });
+  function _setRegionActive(el, active) {
+    if (!el) return;
+    el.inert = !active;
+    el.setAttribute("aria-hidden", String(!active));
+    el.querySelectorAll(FOCUSABLE).forEach(c => {
+      if (c.matches('[role="radiogroup"] [role="radio"]')) {
+        c.tabIndex = active && c.getAttribute("aria-checked") === "true" ? 0 : -1;
+        return;
+      }
+      if (active) c.removeAttribute("tabindex");   // restore natural order
+      else c.tabIndex = -1;
     });
   }
 
-  function _restartTimer(ms = HIDE_AFTER_MS) {
-    clearTimeout(_timer);
-    if (_visible) _timer = setTimeout(hide, ms);
+  function _setFocusable(on) {
+    _setRegionActive(_header, on && !_panelOpen);
+    _setRegionActive(_panel, on && _panelOpen);
   }
 
-  function show({ focus = false, ms = HIDE_AFTER_MS } = {}) {
+  function _restartTimer(ms) {
+    clearTimeout(_timer);
+    const delay = _panelOpen
+      ? PANEL_HIDE_AFTER_MS
+      : (typeof ms === "number" ? ms : HIDE_AFTER_MS);
+    if (_visible) {
+      _timer = setTimeout(() => {
+        if (_panelOpen && typeof SettingsCtrl !== "undefined") {
+          SettingsCtrl.close({ returnFocus: false });
+        }
+        hide();
+      }, delay);
+    }
+  }
+
+  function show({ focus = false, ms } = {}) {
     _visible = true;
     document.body.classList.remove("hud-hidden");
     _setFocusable(true);
-    if (focus && _primary) _primary.focus({ preventScroll: true });
+    if (focus) {
+      const target = _panelOpen ? _focusables()[0] : _primary;
+      if (target) target.focus({ preventScroll: true });
+    }
     _restartTimer(ms);
   }
 
@@ -1265,11 +1228,19 @@ const HudCtrl = (() => {
     _setFocusable(false);
   }
 
+  function setPanelOpen(open) {
+    _panelOpen = !!open;
+    if (_visible) {
+      _setFocusable(true);
+      _restartTimer();
+    }
+  }
+
   /** Nearest focusable in the pressed direction (spatial navigation). */
   function _move(dir, from) {
     const items = _focusables();
     if (!items.length) return;
-    if (!from || !items.includes(from)) { (_primary || items[0]).focus(); return; }
+    if (!from || !items.includes(from)) { items[0].focus({ preventScroll: true }); return; }
     const r = from.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let best = null, bestScore = Infinity;
@@ -1292,16 +1263,21 @@ const HudCtrl = (() => {
   function togglePlay(force) {
     const next = typeof force === "boolean" ? force : !MandalaRenderer.paused;
     MandalaRenderer.setPaused(next);
-    if (_primary) {
-      _primary.textContent = next ? "Play" : "Pause";
-      _primary.setAttribute("aria-pressed", String(next));
-      _primary.setAttribute("aria-label", next ? "Resume the visualiser animation" : "Pause the visualiser animation");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    if (playPauseBtn) {
+      playPauseBtn.textContent = next ? "Play" : "Pause";
+      playPauseBtn.setAttribute("aria-pressed", String(next));
+      playPauseBtn.setAttribute("aria-label", next ? "Play visualiser" : "Pause visualiser");
     }
   }
 
-  /** Returns true if the BACK press was consumed (HUD was visible and is now hidden). */
+  /** Returns true if the BACK press was consumed (panel closed or HUD hidden). */
   function handleBack() {
     if (!_visible) return false;   // let default back/exit navigation proceed
+    if (_panelOpen && typeof SettingsCtrl !== "undefined") {
+      SettingsCtrl.close({ returnFocus: true });
+      return true;
+    }
     hide();
     return true;
   }
@@ -1335,26 +1311,34 @@ const HudCtrl = (() => {
       return;
     }
 
-    const cur = _els.some(el => el.contains(document.activeElement)) ? document.activeElement : null;
+    const activeRoot = _panelOpen ? _panel : _header;
+    const cur = activeRoot && activeRoot.contains(document.activeElement) ? document.activeElement : null;
 
     if (action === "CENTER") {
-      if (!cur) { e.preventDefault(); _primary?.focus(); return; }
+      if (!cur) {
+        e.preventDefault();
+        const fallback = _focusables()[0] || _primary;
+        if (fallback) fallback.focus({ preventScroll: true });
+        return;
+      }
       // Enter/Space already click natively; raw DPAD_CENTER (key "Unidentified") does not.
       if (e.key === "Unidentified" && cur.tagName !== "INPUT") { e.preventDefault(); cur.click(); }
       return;
     }
 
-    // Sliders keep native Left/Right (adjust value); everything else is spatial.
-    if (cur && cur.type === "range" && (action === "LEFT" || action === "RIGHT")) return;
+    // Sliders and segmented radio groups keep Left/Right; everything else is spatial.
+    if (cur && (cur.type === "range" || cur.closest('[role="radiogroup"]')) && (action === "LEFT" || action === "RIGHT")) {
+      return;
+    }
     e.preventDefault();
     _move(action, cur);
   }
 
   function init() {
     _els = Array.from(document.querySelectorAll(".hud"));
-    _primary = document.getElementById("playPauseBtn");
-
-    _primary?.addEventListener("click", () => togglePlay());
+    _header = document.getElementById("hudHeader");
+    _panel = document.getElementById("settingsPanel");
+    _primary = document.getElementById("settingsBtn");
 
     // Capture phase: run before app/shortcut handlers and native control behaviour.
     window.addEventListener("keydown", _onKeyDown, true);
@@ -1373,7 +1357,7 @@ const HudCtrl = (() => {
     show({ ms: INITIAL_MS });
   }
 
-  return { init, show, hide, handleBack, get isVisible() { return _visible; } };
+  return { init, show, hide, handleBack, setPanelOpen, togglePlay, get isVisible() { return _visible; } };
 })();
 
 // ============================================================
@@ -1387,6 +1371,7 @@ function _exportWallpaper() {
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
+window.exportMandalaWallpaper = _exportWallpaper;
 
 // ============================================================
 // A6 / B4: Pause render loop and AudioContext when tab is hidden;
@@ -1427,6 +1412,7 @@ function initApp() {
   document.querySelectorAll('input[type="range"], .lumi-slider').forEach(normalizeSlider);
   MandalaRenderer.init();
   InteractionCtrl.init();
+  SettingsCtrl.init();
   HudCtrl.init();
   applyTheme(currentThemeMode);
   MandalaRenderer.start();

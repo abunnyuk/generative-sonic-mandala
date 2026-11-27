@@ -51,7 +51,8 @@ The first build downloads Gradle and dependencies and takes a few minutes. Later
    adb install -r android/app/build/outputs/apk/debug/app-debug.apk
    ```
 
-3. Open **Sonic Mandala** and tap **Enable Mic**. Android shows the microphone permission dialog; after you allow it, the HUD shows "Mic Active" and the mandala reacts to sound.
+3. Open **Sonic Mandala**, select **Settings**, and tap **Enable Mic** in the **Audio** section. Android shows the microphone permission dialog; after you allow it, the **Audio** section displays `Mic Active` and the mandala reacts to sound.
+4. In **Settings**, the **Device** section reports the detected hardware profile and `DeviceProfile` manufacturer/model, while **About** displays the app version (from [`src/js/version.js`](../src/js/version.js)) and the repository URL with a scannable QR code ([`src/assets/repo-qr.svg`](../src/assets/repo-qr.svg)).
 
 To reset the permission while testing: `adb shell pm revoke com.generative.mandala android.permission.RECORD_AUDIO`.
 
@@ -75,7 +76,7 @@ keytool -genkeypair -v \
 
 ## 5. Build a signed release
 
-[`android/app/build.gradle.kts`](../android/app/build.gradle.kts) reads the signing configuration and version from environment variables:
+[`android/app/build.gradle.kts`](../android/app/build.gradle.kts) reads the signing configuration and version from environment variables. Release Please bumps [`src/js/version.js`](../src/js/version.js) (`APP_VERSION`) alongside `version.txt`, and the release workflow sets `BUILD_CHANNEL` to `"release"` before compiling the release APK so **About** displays `v{APP_VERSION}` without the `-dev` suffix:
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -155,7 +156,7 @@ Check the result with `./gradlew :app:dependencies` and `./gradlew buildEnvironm
 | `Failed to install the following Android SDK packages as some licences have not been accepted` | Run `sdkmanager --licenses`. |
 | Unsupported class file major version | Gradle is running on the wrong JDK. Use JDK 17 (`JAVA_HOME`). |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | An app with a different signature is installed. Run `adb uninstall com.generative.mandala`. |
-| "Enable Mic" shows "Permission Denied" | The permission was denied in Android Settings. Grant it under Settings → Apps → Sonic Mandala → Permissions. |
+| Microphone shows "Permission Denied" | The permission was denied in Android Settings. Grant it under Settings → Apps → Sonic Mandala → Permissions. |
 | `gradlew: Permission denied` | Run `chmod +x android/gradlew`. |
 | `Vulnerable protobuf generated type in use: com.google.crypto.tink...` during `sdkReleaseDependencyData` | Harmless log noise from Tink classes bundled with the Android tooling, not your code. The build still succeeds. |
 | `This version only understands SDK XML versions up to 3` | The command-line tools and Android Studio versions differ. A warning only; update the SDK tools to silence it. |
