@@ -1,9 +1,8 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
-val releaseKeystore: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseKeystore: String? = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
 android {
     namespace = "com.generative.mandala"
@@ -13,17 +12,17 @@ android {
         applicationId = "com.generative.mandala"
         minSdk = 24
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+        versionCode = (providers.environmentVariable("VERSION_CODE").orNull ?: "1").toInt()
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "1.0.0"
     }
 
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
             }
         }
     }
@@ -50,9 +49,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    // Web assets are synced from the repo's top-level src/ (single source of truth).
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/webAssets"))
 }
 
 kotlin {
@@ -61,11 +57,36 @@ kotlin {
     }
 }
 
-val syncWebAssets = tasks.register<Sync>("syncWebAssets") {
-    from("${rootProject.projectDir}/../src") { exclude("**/.gitkeep") }
-    into(layout.buildDirectory.dir("generated/webAssets"))
+abstract class SyncWebAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun sync() {
+        fs.sync {
+            from(sourceDir) { exclude("**/.gitkeep") }
+            into(outputDir)
+        }
+    }
 }
-tasks.named("preBuild") { dependsOn(syncWebAssets) }
+
+// Web assets are synced from the repo's top-level src/ (single source of truth).
+androidComponents {
+    onVariants { variant ->
+        val taskName = "sync${variant.name.replaceFirstChar { it.uppercase() }}WebAssets"
+        val syncTask = tasks.register<SyncWebAssetsTask>(taskName) {
+            sourceDir.set(rootProject.layout.projectDirectory.dir("../src"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(syncTask, SyncWebAssetsTask::outputDir)
+    }
+}
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
