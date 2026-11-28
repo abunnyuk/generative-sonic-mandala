@@ -4,6 +4,7 @@
     ".": {
       "release-type": "simple",
       "include-v-in-tag": true,
+      "extra-files": ["src/js/version.js"],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },

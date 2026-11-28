@@ -4,6 +4,9 @@
     "line_length": false
   },
   "gitignore": true,
-
-  "ignores": [".specify/templates/**/*.md", "**/skills/speckit*/**/*.md"]
+  "ignores": [
+    ".specify/templates/**/*.md",
+    "**/skills/speckit*/**/*.md",
+    "specs/**/*.md"
+  ],
 }

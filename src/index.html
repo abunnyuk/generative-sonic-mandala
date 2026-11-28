@@ -31,7 +31,13 @@
       window.addEventListener("resize", setAppHeight, { passive: true });
       window.addEventListener("orientationchange", setAppHeight, { passive: true });
 
-      var saved = localStorage.getItem("mandala_theme") || "dark";
+      var saved = "dark";
+      try {
+        var rawTheme = localStorage.getItem("mandala_theme");
+        if (rawTheme === "system" || rawTheme === "dark" || rawTheme === "light") {
+          saved = rawTheme;
+        }
+      } catch (_) { /* storage unavailable */ }
       var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
       var effective = saved === "system" ? (prefersDark ? "dark" : "light") : saved;
       document.documentElement.setAttribute("data-theme", effective);
@@ -43,6 +49,8 @@
   <link rel="stylesheet" href="css/style.css" />
 
   <!-- Application Logic (relative to src/ document root) -->
+  <script src="js/version.js" defer></script>
+  <script src="js/settings.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 
@@ -56,21 +64,9 @@
           <p class="widget-subtitle">Radial wave-field &amp; polyrhythmic harmonic landscape</p>
         </div>
         <div class="widget-header-actions">
-          <button id="playPauseBtn" type="button" class="hdr-btn" aria-pressed="false"
-            aria-label="Pause the visualiser animation">
-            Pause
-          </button>
-          <button id="audioBtn" type="button" class="hdr-btn"
-            aria-label="Toggle microphone input for audio-reactive mode">
-            Enable Mic
-          </button>
-          <button id="exportBtn" type="button" class="hdr-btn" aria-label="Export current mandala frame as a PNG image">
-            Export PNG
-          </button>
-          <button id="themeBtn" type="button" class="hdr-btn" title="Theme: System (click to switch mode)"
-            aria-label="Theme: System. Click to cycle theme.">
-            <span id="themeIcon" style="display: inline-flex; align-items: center; width: 14px; height: 14px;"></span>
-            <span id="themeLabel">System</span>
+          <button id="settingsBtn" type="button" class="hdr-btn" aria-haspopup="dialog" aria-expanded="false"
+            aria-controls="settingsPanel">
+            Settings
           </button>
         </div>
       </div>
@@ -87,81 +83,156 @@
       <div id="freqTag" class="canvas-overlay-tag" style="opacity: 0" aria-hidden="true"></div>
     </div>
 
-    <div class="control-deck hud" id="controlDeck">
-      <div class="control-deck-header" id="deckHeader">
-        <span class="control-deck-title">Control Deck</span>
-        <!-- aria-controls links button to its controlled region -->
-        <button class="control-deck-toggle" type="button" aria-expanded="true" aria-controls="deckBody"
-          aria-label="Toggle control panel visibility">
-          <span id="toggleText">Hide</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"></polyline>
+    <aside id="settingsPanel" class="settings-panel hud" role="dialog" aria-modal="false"
+      aria-labelledby="settingsTitle" hidden inert>
+      <div class="settings-panel-header">
+        <h2 id="settingsTitle" class="settings-panel-title">Settings</h2>
+        <button id="settingsCloseBtn" type="button" class="settings-close-btn" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
+      <div class="settings-sections" id="settingsSections">
+        <div class="settings-column">
+          <section class="settings-section" aria-labelledby="secVisualsTitle">
+            <h3 id="secVisualsTitle" class="settings-section-title">Visuals</h3>
 
-      <div class="control-deck-body" id="deckBody">
-        <div class="control-grid">
-          <div class="control-item">
-            <label class="control-label" for="genreSelect">Genre Focus</label>
-            <select id="genreSelect" class="lumi-select" data-key="genre"
-              aria-label="Select frequency band genre focus">
-              <option value="all" selected="">Full Polyphony (All)</option>
-              <option value="metal">Progressive Metal</option>
-              <option value="rock">Alternative &amp; Heavy Rock</option>
-              <option value="pop">Kinetic Pop</option>
-              <option value="sub">Sub-Bass &amp; Low-End</option>
-              <option value="ambient">Ambient Soundscape</option>
-              <option value="synth">Synthwave</option>
-              <option value="dnb">Drum &amp; Bass</option>
-            </select>
-          </div>
-
-          <div class="control-item">
-            <label class="control-label" for="complexitySlider">Harmonic Steps</label>
-            <div class="lumi-slider-container">
-              <!--
-                aria-valuemin/max/now/text provide semantic slider state
-                for screen readers, updated live in InteractionCtrl.
-              -->
-              <input type="range" id="complexitySlider" class="lumi-slider" data-key="complexity" min="4" max="24"
-                value="12" style="--progress: 40%" aria-valuemin="4" aria-valuemax="24" aria-valuenow="12"
-                aria-valuetext="12 harmonic steps" />
-              <div id="complexitySlider-val" class="lumi-slider-value" aria-hidden="true">12</div>
+            <div class="settings-row">
+              <label class="control-label" for="genreSelect">Genre Focus</label>
+              <select id="genreSelect" class="lumi-select" data-key="genre">
+                <option value="all" selected="">Full Polyphony (All)</option>
+                <option value="metal">Progressive Metal</option>
+                <option value="rock">Alternative &amp; Heavy Rock</option>
+                <option value="pop">Kinetic Pop</option>
+                <option value="sub">Sub-Bass &amp; Low-End</option>
+                <option value="ambient">Ambient Soundscape</option>
+                <option value="synth">Synthwave</option>
+                <option value="dnb">Drum &amp; Bass</option>
+              </select>
             </div>
-          </div>
 
-          <div class="control-item">
-            <label class="control-label" for="resonanceSlider">Turbulence</label>
-            <div class="lumi-slider-container">
-              <input type="range" id="resonanceSlider" class="lumi-slider" data-key="resonance" min="10" max="100"
-                value="45" style="--progress: 38.8888%" aria-valuemin="10" aria-valuemax="100" aria-valuenow="45"
-                aria-valuetext="45% turbulence" />
-              <div id="resonanceSlider-val" class="lumi-slider-value" aria-hidden="true">45</div>
+            <div class="settings-row">
+              <label class="control-label" for="complexitySlider">Harmonic Steps</label>
+              <div class="lumi-slider-container">
+                <input type="range" id="complexitySlider" class="lumi-slider" data-key="complexity" min="4" max="24"
+                  value="12" style="--progress: 40%" aria-valuemin="4" aria-valuemax="24" aria-valuenow="12"
+                  aria-valuetext="12 harmonic steps" />
+                <div id="complexitySlider-val" class="lumi-slider-value" aria-hidden="true">12</div>
+              </div>
             </div>
-          </div>
 
-          <div class="control-item">
-            <label class="control-label" for="autoSlider">Auto Pulse</label>
-            <div class="lumi-slider-container">
-              <input type="range" id="autoSlider" class="lumi-slider" data-key="autoPulse" min="0" max="10" step="1"
-                value="0" style="--progress: 0%" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"
-                aria-valuetext="Off" />
-              <div id="autoSlider-val" class="lumi-slider-value" aria-hidden="true">Off</div>
+            <div class="settings-row settings-row--toggle">
+              <label class="control-label" for="shockwavesToggle">Shockwaves</label>
+              <input type="checkbox" id="shockwavesToggle" class="lumi-switch" role="switch" switch
+                data-key="shockwaves" />
             </div>
-          </div>
+          </section>
 
-          <div class="control-item control-item--checkbox">
-            <label class="lumi-checkbox-label" for="shockwavesCheckbox">
-              <input type="checkbox" id="shockwavesCheckbox" class="lumi-checkbox" data-key="shockwaves"
-                aria-label="Toggle impulse shockwave rings" />
-              <span>Shockwaves</span>
-            </label>
-          </div>
+          <section class="settings-section" aria-labelledby="secMotionTitle">
+            <h3 id="secMotionTitle" class="settings-section-title">Motion</h3>
+
+            <div class="settings-row">
+              <label class="control-label" for="resonanceSlider">Turbulence</label>
+              <div class="lumi-slider-container">
+                <input type="range" id="resonanceSlider" class="lumi-slider" data-key="resonance" min="10" max="100"
+                  value="45" style="--progress: 38.8888%" aria-valuemin="10" aria-valuemax="100" aria-valuenow="45"
+                  aria-valuetext="45% turbulence" />
+                <div id="resonanceSlider-val" class="lumi-slider-value" aria-hidden="true">45</div>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <label class="control-label" for="autoSlider">Auto Pulse</label>
+              <div class="lumi-slider-container">
+                <input type="range" id="autoSlider" class="lumi-slider" data-key="autoPulse" min="0" max="10" step="1"
+                  value="0" style="--progress: 0%" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"
+                  aria-valuetext="Off" />
+                <div id="autoSlider-val" class="lumi-slider-value" aria-hidden="true">Off</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="settings-column">
+          <section class="settings-section" aria-labelledby="secAudioTitle">
+            <h3 id="secAudioTitle" class="settings-section-title">Audio</h3>
+
+            <div class="settings-row settings-row--action">
+              <label class="control-label" for="audioBtn">Microphone</label>
+              <button id="audioBtn" type="button" class="hdr-btn settings-action-btn">Enable Mic</button>
+            </div>
+            <p id="audioStatus" class="settings-status" aria-live="polite">Microphone off</p>
+          </section>
+
+          <section class="settings-section" aria-labelledby="secAppearanceTitle">
+            <h3 id="secAppearanceTitle" class="settings-section-title">Appearance</h3>
+
+            <div class="settings-row">
+              <span id="themeGroupLabel" class="control-label">Theme</span>
+              <div id="themeGroup" class="theme-segmented" role="radiogroup" aria-labelledby="themeGroupLabel">
+                <button type="button" class="theme-option" role="radio" data-theme-value="system" aria-checked="false"
+                  tabindex="-1">System</button>
+                <button type="button" class="theme-option" role="radio" data-theme-value="dark" aria-checked="true"
+                  tabindex="0">Dark</button>
+                <button type="button" class="theme-option" role="radio" data-theme-value="light" aria-checked="false"
+                  tabindex="-1">Light</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="secActionsTitle">
+            <h3 id="secActionsTitle" class="settings-section-title">Actions</h3>
+
+            <div class="settings-actions">
+              <div class="settings-action-item">
+                <label class="control-label" for="playPauseBtn">Playback</label>
+                <button id="playPauseBtn" type="button" class="hdr-btn settings-action-btn" aria-pressed="false"
+                  aria-label="Pause visualiser">Pause</button>
+              </div>
+              <div class="settings-action-item">
+                <label class="control-label" for="exportBtn">Snapshot</label>
+                <button id="exportBtn" type="button" class="hdr-btn settings-action-btn" aria-label="Export PNG">Export
+                  PNG</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="secDeviceTitle">
+            <h3 id="secDeviceTitle" class="settings-section-title">Device</h3>
+            <dl class="settings-info-list">
+              <div class="settings-info-row" id="deviceProfileRow">
+                <dt>Profile</dt>
+                <dd id="deviceProfileName">Standard</dd>
+              </div>
+              <div class="settings-info-row" id="deviceMethodRow">
+                <dt>Detection</dt>
+                <dd id="deviceDetectionMethod"></dd>
+              </div>
+              <div class="settings-info-row" id="deviceHardwareRow" hidden>
+                <dt>Hardware</dt>
+                <dd id="deviceHardwareValue"></dd>
+              </div>
+            </dl>
+            <p id="deviceFallbackNote" class="settings-info-note" hidden>No specific hardware profile detected. Using the
+              standard profile.</p>
+          </section>
+
+          <section class="settings-section" aria-labelledby="secAboutTitle">
+            <h3 id="secAboutTitle" class="settings-section-title">About</h3>
+            <dl class="settings-info-list">
+              <div class="settings-info-row">
+                <dt>Version</dt>
+                <dd id="appVersionValue"></dd>
+              </div>
+            </dl>
+            <div id="repoLinkContainer" class="settings-repo-container"></div>
+          </section>
         </div>
       </div>
-    </div>
+    </aside>
   </div>
 </body>
 

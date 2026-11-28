@@ -39,9 +39,10 @@ Display preservation for emissive OLED/QD-OLED panels is non-negotiable.
 
 - Input MUST provide first-class equality across mouse/touch, physical keyboard, and 5-way TV
   remote D-pads (Google TV keycodes).
-- The interface MUST feature an auto-hiding HUD with a 4-second inactivity timeout and strict
-  focus-lifecycle management: `inert` and focus suppression when hidden, plus cursor
-  auto-hiding.
+- The interface MUST feature an auto-hiding HUD with a 4-second inactivity timeout (extended to
+  a bounded 30-second inactivity timeout only while the consolidated Settings panel is open,
+  reverting to 4 seconds on close) and strict focus-lifecycle management: `inert` and focus
+  suppression when hidden, plus cursor auto-hiding.
 - Autonomous "Auto Pulse" wander mode MUST cooperatively yield immediately to any human
   interaction.
 
@@ -87,4 +88,6 @@ compliance impact assessment, and a semantic version increment:
 
 All PRs and reviews MUST verify compliance, and any deviation MUST be justified in writing.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-11-09
+- **1.1.0 (2026-11-27)**: Expanded Principle IV to permit a bounded 30-second inactivity timeout while the Settings panel is open (reverting to 4 seconds on close). Rationale: 4 seconds is insufficient to inspect and adjust consolidated settings without causing accidental panel dismissal on TV remotes and mobile devices, while 30 seconds preserves OLED burn-in protection. Compliance impact: HUD auto-hide (`HudCtrl`) remains active in all states with zero persistent overlays.
+
+**Version**: 1.1.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-11-27

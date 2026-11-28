@@ -10,10 +10,10 @@ An interactive, audio-reactive radial waveform visualizer built with HTML5 Canva
 - **Audio-Reactive Visuals**: Real-time FFT frequency mapping responds dynamically to live microphone input.
 - **Polyrhythmic Frequency Bands**: Multi-genre harmonic presets ranging from Sub-Bass (55 Hz) to Kinetic Pop (880 Hz), each with distinct wave math and color palettes.
 - **Dynamic Particle Physics**: Responsive particle fields reacting to radial waveforms, acoustic impulses, and cursor proximity with reduced particle-style allocations through caching.
-- **Interactive Control Deck & Auto Pulse**: Real-time control over harmonics, turbulence, and genre focus, with an optional Shockwaves ring toggle. Includes an autonomous **Auto Pulse** wander mode designed for hands-free TV display that cooperatively yields to user touch, mouse, or D-pad input.
-- **Hardware-Adaptive Performance**: Automatic hardware profile detection for Smart TVs and mobile devices via native Android bridge and user-agent heuristics. Dynamically caps backbuffer resolution (1080p on TV SoCs) and particle budgets to ensure stable 60/120Hz frame pacing without compromising desktop high-DPI quality (see [Device Profiles](docs/devices/README.md)).
-- **Animation Controls**: Pause and resume the generative visualizer at any frame.
-- **Distraction-Free Auto-Hiding HUD**: Controls and cursor smoothly fade out during inactivity for an immersive, uninterrupted visual experience.
+- **Consolidated Settings Panel & Auto Pulse**: A single **Settings** button in the HUD header opens a live right-side drawer (bottom sheet on narrow portrait phones) organized into `Visuals`, `Motion`, `Audio`, `Appearance`, `Actions`, `Device`, and `About` sections. Genre Focus, Harmonic Steps, Turbulence, Auto Pulse, Shockwaves, and Theme persist across sessions with validated `localStorage` fallback.
+- **Hardware-Adaptive Performance**: Automatic hardware profile detection for Smart TVs and mobile devices via native Android bridge and user-agent heuristics. Dynamically caps backbuffer resolution (1080p on TV SoCs) and particle budgets to ensure stable 60/120Hz frame pacing without compromising desktop high-DPI quality (see [Device Profiles](docs/devices/README.md)). The **Device** section displays the active profile, detection method, and device hardware info.
+- **Animation Controls**: Pause and resume the generative visualizer from Settings or media keys.
+- **Distraction-Free Auto-Hiding HUD**: Controls and cursor smoothly fade out after 4 seconds of inactivity (extended to 30 seconds while the Settings panel is open) for an immersive, uninterrupted visual experience.
 - **OLED True Black Foundation**: True black (`#000000`) canvas clearing and styling designed to protect OLED displays against burn-in.
 - **Multi-Input & Spatial Navigation**: Comprehensive support for mouse, touch, keyboard, and TV remote D-pads (including Google TV / Android keycodes).
 - **Snapshot Export**: Export crisp high-resolution PNG captures directly from the canvas.
@@ -53,9 +53,12 @@ Modern browsers require a secure origin (`localhost` or `https://`) to grant mic
 │   ├── ANDROID.md        # Build, sign, and publish the Android app
 │   └── CI.md             # GitHub Actions workflows & release process
 ├── src/                  # The web app (single source of truth, also bundled into the APK)
-│   ├── assets/           # Static media assets & icons
+│   ├── assets/           # Static media assets & repository QR code SVG
 │   ├── css/style.css     # Stylesheets, themes, & design tokens
-│   ├── js/app.js         # Canvas rendering, Web Audio FFT, & interactions
+│   ├── js/
+│   │   ├── app.js        # Canvas rendering, Web Audio FFT, & HUD controller
+│   │   ├── settings.js   # Settings drawer, registry, persistence, Device & About
+│   │   └── version.js    # Release Please version constant & build channel
 │   └── index.html        # Application entry point
 ├── CONTRIBUTING.md       # Contribution guidelines & architectural principles
 ├── LICENSE               # GNU General Public License v3.0
@@ -69,15 +72,16 @@ Modern browsers require a secure origin (`localhost` or `https://`) to grant mic
 | **Click / Tap** | Trigger an acoustic impulse ripple on canvas, or activate controls |
 | **Double-Click / Double-Tap** | Trigger a full-mandala mega acoustic impulse |
 | **Hover / Pointer Move** | Inspect frequency bands, apply magnetic particle deflection, or wake the HUD |
-| **Play / Pause Button** / `MediaPlayPause` | Pause or resume generative animation |
+| **Settings Button** | Open or close the consolidated Settings drawer |
+| **Play / Pause** (in Settings) / `MediaPlayPause` | Pause or resume generative animation |
 | `M` | Toggle microphone input on / off |
 | `S` | Export current canvas frame as a PNG image |
 | `T` | Cycle color theme (System → Light → Dark) |
-| `Escape` / `Back` | Hide HUD overlay immediately |
-| `Arrow Keys` / `D-pad` | Spatial focus navigation across HUD controls; adjust slider values (`Left` / `Right`) |
+| `Escape` / `Back` | Close the open Settings panel first, or hide the HUD overlay |
+| `Arrow Keys` / `D-pad` | Spatial focus navigation across HUD controls; adjust slider or theme values (`Left` / `Right`) |
 
 > [!TIP]
-> The HUD automatically fades out after 4 seconds of inactivity. Move the pointer, tap the screen, or press any navigation key / D-pad button to reveal the controls again. When Auto Pulse is enabled, leaving the pointer stationary allows Auto Pulse to smoothly take over after 3 seconds of inactivity.
+> The HUD automatically fades out after 4 seconds of inactivity (or 30 seconds while the Settings panel is open, closing the panel and hiding the HUD on expiry). Move the pointer, tap the screen, or press any navigation key / D-pad button to reveal the controls again. When Auto Pulse is enabled, leaving the pointer stationary allows Auto Pulse to smoothly take over after 3 seconds of inactivity.
 
 ## Tech Stack
 
